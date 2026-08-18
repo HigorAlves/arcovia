@@ -2,6 +2,18 @@
 
 All notable changes to Arcovia are documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- Resolve NodeNext `.js` import specifiers to their TypeScript sources. Projects
+  using `"moduleResolution": "nodenext"` spell an import of a `.ts` file with the
+  `.js` extension it compiles to; Arcovia previously failed to resolve every such
+  import, so architecture policies passed without checking anything and the
+  dependency graph filled with orphan and phantom "missing" nodes.
+- Resolve relative imports deterministically by trying candidate paths in priority
+  order, so a real `.js` file on disk always wins over a NodeNext rewrite.
+
 ## v0.2.0
 
 ### Added

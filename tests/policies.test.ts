@@ -170,6 +170,30 @@ describe("architecture policies", () => {
     expect(configuration.policies).toEqual([]);
   });
 
+  it("enforces policies across NodeNext .js import specifiers", () => {
+    const configuration = resolvePolicyConfiguration({
+      policies: [
+        {
+          id: "no-server-imports",
+          description: "No server imports",
+          from: ["src/components/**"],
+          disallow: ["src/server/**"],
+          severity: "error",
+        },
+      ],
+    });
+
+    const result = new PolicyEngine().evaluate({
+      configuration,
+      model: model("../server/db.js"),
+      project,
+    });
+
+    expect(result.evaluations).toEqual([
+      expect.objectContaining({ id: "no-server-imports", status: "failed", violationCount: 1 }),
+    ]);
+  });
+
   it("reports resolved local imports as one actionable finding per violating import", () => {
     const configuration = resolvePolicyConfiguration({
       policies: [

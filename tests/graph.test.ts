@@ -6,7 +6,11 @@ import type {
   Module,
   ProjectModel,
 } from "../src/domain/index.js";
-import { ArchitectureGraphBuilder, GraphTraversal } from "../src/graph/index.js";
+import {
+  ArchitectureGraphBuilder,
+  GraphTraversal,
+  resolveLocalModule,
+} from "../src/graph/index.js";
 
 function createModule(id: string, fileId: string, path: string): Module {
   return {
@@ -190,5 +194,61 @@ describe("ArchitectureGraphBuilder", () => {
       "module-b",
       "module-c",
     ]);
+  });
+});
+
+describe("resolveLocalModule", () => {
+  it("resolves NodeNext .js specifiers to their TypeScript source", () => {
+    const modules = [createModule("module-domain", "file-domain", "src/domain/index.ts")];
+
+    expect(
+      resolveLocalModule("../domain/index.js", "src/policies/policy-engine.ts", modules)?.path,
+    ).toBe("src/domain/index.ts");
+  });
+
+  it("resolves a NodeNext .js specifier to a directory index", () => {
+    const modules = [createModule("module-ui", "file-ui", "src/cli/ui/index.ts")];
+
+    expect(resolveLocalModule("../cli/ui/index.js", "src/reporters/theme.ts", modules)?.path).toBe(
+      "src/cli/ui/index.ts",
+    );
+  });
+
+  it("prefers a real .js module over a .ts module of the same name", () => {
+    const modules = [
+      createModule("module-ts", "file-ts", "src/tool.ts"),
+      createModule("module-js", "file-js", "src/tool.js"),
+    ];
+
+    expect(resolveLocalModule("./tool.js", "src/main.ts", modules)?.id).toBe("module-js");
+  });
+
+  it("resolves .jsx, .mjs, and .cjs specifiers to their TypeScript sources", () => {
+    expect(
+      resolveLocalModule("./view.jsx", "src/main.ts", [
+        createModule("module-view", "file-view", "src/view.tsx"),
+      ])?.path,
+    ).toBe("src/view.tsx");
+    expect(
+      resolveLocalModule("./esm.mjs", "src/main.ts", [
+        createModule("module-esm", "file-esm", "src/esm.mts"),
+      ])?.path,
+    ).toBe("src/esm.mts");
+    expect(
+      resolveLocalModule("./cjs.cjs", "src/main.ts", [
+        createModule("module-cjs", "file-cjs", "src/cjs.cts"),
+      ])?.path,
+    ).toBe("src/cjs.cts");
+  });
+
+  it("still resolves extensionless and same-extension specifiers", () => {
+    const modules = [createModule("module-db", "file-db", "src/server/db.ts")];
+
+    expect(resolveLocalModule("../server/db", "src/app/page.ts", modules)?.path).toBe(
+      "src/server/db.ts",
+    );
+    expect(resolveLocalModule("../server/db.ts", "src/app/page.ts", modules)?.path).toBe(
+      "src/server/db.ts",
+    );
   });
 });
