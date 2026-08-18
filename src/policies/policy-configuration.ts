@@ -2,12 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type Severity, Severity as SeverityValue } from "../domain/index.js";
 import { ConfigurationError } from "../errors/index.js";
-import {
-  type ArchitecturePolicy,
-  type PolicyConfiguration,
-  type PolicyDefinition,
-  RECOMMENDED_POLICY_PRESET,
-} from "../policies/index.js";
+import type { ArchitecturePolicy, PolicyConfiguration, PolicyDefinition } from "./policy.js";
+import { RECOMMENDED_POLICY_PRESET } from "./recommended-preset.js";
 
 interface PolicyFile {
   readonly extends?: readonly string[];

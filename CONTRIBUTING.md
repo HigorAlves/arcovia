@@ -55,3 +55,9 @@ Rules belong in `src/rules/`. A rule should have:
 
 For an analysis-quality issue, include a minimal reproducible project or a sanitized `analysis.json`, the Arcovia version, the command you ran, expected behavior, and actual behavior.
 Do not include secrets, API keys, cookies, or proprietary source code.
+
+## Architecture
+
+The layer contract, how it is enforced, and the invariants every change must
+hold are documented in [`ARCHITECTURE.md`](ARCHITECTURE.md). Run `pnpm verify`
+(lint, typecheck, test, build, dogfood) before opening a pull request.

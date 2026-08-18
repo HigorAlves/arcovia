@@ -23,7 +23,7 @@ export type { PolicyConfigurationState, PolicyEvaluation } from "./policy.js";
 export type { Project, ProjectMetadata } from "./project.js";
 export type { ProjectFile } from "./project-file.js";
 export type { RuleCategory, RuleMetadata } from "./rule.js";
-export { Severity } from "./rule.js";
+export { compareSeverity, isSeverityAtLeast, parseSeverity, Severity } from "./rule.js";
 export type {
   ArchitectureScore,
   CategoryScore,

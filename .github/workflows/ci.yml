@@ -27,3 +27,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+      - name: Dogfood architecture policies
+        run: pnpm dogfood
+
+      - name: Upload analysis artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcovia-analysis
+          path: reports/analysis.json
+          if-no-files-found: ignore

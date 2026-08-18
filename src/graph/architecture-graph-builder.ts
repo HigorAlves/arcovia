@@ -14,9 +14,8 @@ import {
   NodeType,
   type ProjectModel,
 } from "../domain/index.js";
-
+import { resolveLocalModule } from "../shared/module-resolver.js";
 import { GraphValidationError } from "./graph-validation-error.js";
-import { resolveLocalModule } from "./module-resolver.js";
 
 /** Builds the serializable import layer of Arcovia's architecture graph. */
 export class ArchitectureGraphBuilder {

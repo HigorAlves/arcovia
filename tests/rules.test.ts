@@ -70,6 +70,34 @@ const graph: ArchitectureGraph = {
   },
 };
 
+function createProject(metadata: Partial<Project["metadata"]> = {}): Project {
+  return { ...project, metadata: { ...project.metadata, ...metadata } };
+}
+
+/** A model with enough components that design-system rules are worth reporting. */
+function createComponentModel(count = 12): ProjectModel {
+  return {
+    ...model,
+    components: Array.from({ length: count }, (_, index) => ({
+      exports: [`Component${index}`],
+      fileId: `file-${index}`,
+      hooks: [],
+      id: `component-${index}`,
+      jsxDepth: 2,
+      lineCount: 20,
+      name: `Component${index}`,
+      props: ["value"],
+      type: "function" as const,
+    })),
+  };
+}
+
+async function runRule(id: string, context: RuleContext): Promise<readonly Finding[]> {
+  const rule = INITIAL_RULES.find((candidate) => candidate.id === id);
+  if (rule === undefined) throw new Error(`Unknown rule: ${id}`);
+  return rule.supports(context) ? await rule.execute(context) : [];
+}
+
 function createContext(overrides: Partial<RuleContext> = {}): RuleContext {
   return {
     configuration: { concurrency: 2, rules: {}, timeoutMs: 50 },
@@ -363,5 +391,97 @@ describe("RuleEngine", () => {
     );
 
     expect(findings[0]?.severity).toBe(Severity.Critical);
+  });
+});
+
+describe("design system rules", () => {
+  it("warns when a component-heavy project has no Storybook", async () => {
+    const findings = await runRule(
+      "missing-storybook",
+      createContext({
+        model: createComponentModel(),
+        project: createProject({ hasStorybook: false, storyFiles: 0 }),
+      }),
+    );
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      category: "components",
+      ruleId: "missing-storybook",
+      severity: Severity.Warning,
+    });
+  });
+
+  it("stays quiet when Storybook is configured", async () => {
+    expect(
+      await runRule(
+        "missing-storybook",
+        createContext({
+          model: createComponentModel(),
+          project: createProject({ hasStorybook: true, storyFiles: 0 }),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("stays quiet when the project ships story files", async () => {
+    expect(
+      await runRule(
+        "missing-storybook",
+        createContext({
+          model: createComponentModel(),
+          project: createProject({ hasStorybook: false, storyFiles: 4 }),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("stays quiet for projects with too few components to matter", async () => {
+    expect(
+      await runRule(
+        "missing-storybook",
+        createContext({
+          model: createComponentModel(2),
+          project: createProject({ hasStorybook: false, storyFiles: 0 }),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("warns when a component-heavy project has no design system", async () => {
+    const findings = await runRule(
+      "missing-design-system",
+      createContext({
+        model: createComponentModel(),
+        project: createProject({ storyFiles: 0 }),
+      }),
+    );
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      category: "components",
+      ruleId: "missing-design-system",
+      severity: Severity.Warning,
+    });
+  });
+
+  it("tags design-system findings so they can be filtered", async () => {
+    const rule = INITIAL_RULES.find((candidate) => candidate.id === "missing-storybook");
+    expect(rule?.tags).toContain("design-system");
+    // Scored under an existing category: a category the score engine does not
+    // know is silently dropped from the weighted score.
+    expect(rule?.category).toBe("components");
+  });
+
+  it("stays quiet when a design system is detected", async () => {
+    expect(
+      await runRule(
+        "missing-design-system",
+        createContext({
+          model: createComponentModel(),
+          project: createProject({ designSystem: "shadcn/ui" }),
+        }),
+      ),
+    ).toEqual([]);
   });
 });

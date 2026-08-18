@@ -50,6 +50,7 @@ interface ScanCounters {
   ignoredFiles: number;
   largestFile?: { path: string; size: number };
   skippedFiles: number;
+  storyFiles: number;
   totalFiles: number;
   workspacePackages: number;
 }
@@ -74,6 +75,7 @@ export class ProjectScanner {
       hiddenFiles: 0,
       ignoredFiles: 0,
       skippedFiles: 0,
+      storyFiles: 0,
       totalFiles: 0,
       workspacePackages: 0,
     };
@@ -84,7 +86,10 @@ export class ProjectScanner {
       files,
       framework: detectFramework(packageJson),
       id: createId(normalizePath(projectRoot)),
-      metadata: createMetadata(counters, files.length, performance.now() - startedAt),
+      metadata: createMetadata(counters, files.length, performance.now() - startedAt, {
+        designSystem: detectDesignSystem(packageJson, await this.hasShadcnConfig(projectRoot)),
+        hasStorybook: await this.hasStorybook(projectRoot, packageJson),
+      }),
       name: packageJson?.name ?? basename(projectRoot),
       packageManager: await this.detectPackageManager(projectRoot),
       root: normalizePath(projectRoot),
@@ -120,6 +125,21 @@ export class ProjectScanner {
 
       candidate = parent;
     }
+  }
+
+  /** Detects a Storybook setup from its config directory or its dependencies. */
+  private async hasStorybook(
+    projectRoot: string,
+    packageJson: PackageJson | undefined,
+  ): Promise<boolean> {
+    const dependencies = { ...packageJson?.dependencies, ...packageJson?.devDependencies };
+    if (Object.keys(dependencies).some((name) => STORYBOOK_PACKAGE.test(name))) return true;
+    return await directoryExists(join(projectRoot, ".storybook"));
+  }
+
+  /** Detects a shadcn/ui installation from its generator manifest. */
+  private async hasShadcnConfig(projectRoot: string): Promise<boolean> {
+    return (await readOptionalFile(join(projectRoot, "components.json"))) !== undefined;
   }
 
   private async readPackageJson(projectRoot: string): Promise<PackageJson | undefined> {
@@ -237,6 +257,7 @@ export class ProjectScanner {
 
         const isTest = isTestFile(entry.name);
         const isStory = isStoryFile(entry.name);
+        if (isStory) counters.storyFiles += 1;
         if ((isTest && !options.includeTests) || (isStory && !options.includeStories)) {
           counters.ignoredFiles += 1;
           continue;
@@ -357,18 +378,61 @@ function createMetadata(
   counters: ScanCounters,
   sourceFiles: number,
   duration: number,
+  ui: { readonly designSystem: string | undefined; readonly hasStorybook: boolean },
 ): ProjectMetadata {
   return {
+    ...(ui.designSystem === undefined ? {} : { designSystem: ui.designSystem }),
     directories: counters.directories,
+    hasStorybook: ui.hasStorybook,
     hiddenFiles: counters.hiddenFiles,
     ignoredFiles: counters.ignoredFiles,
     ...(counters.largestFile === undefined ? {} : { largestFile: counters.largestFile }),
     scanDuration: duration,
     skippedFiles: counters.skippedFiles,
     sourceFiles,
+    storyFiles: counters.storyFiles,
     totalFiles: counters.totalFiles,
     workspacePackages: counters.workspacePackages,
   };
+}
+
+const STORYBOOK_PACKAGE = /^(?:@storybook\/|storybook$)/u;
+
+/**
+ * Design systems Arcovia recognizes by dependency name.
+ *
+ * Detection is intentionally conservative: a project using an unlisted or
+ * in-house design system should add its package here rather than have Arcovia
+ * guess from component shape.
+ */
+const DESIGN_SYSTEM_PACKAGES: readonly (readonly [string, string])[] = [
+  ["@mui/material", "Material UI"],
+  ["@chakra-ui/react", "Chakra UI"],
+  ["@mantine/core", "Mantine"],
+  ["antd", "Ant Design"],
+  ["@fluentui/react-components", "Fluent UI"],
+  ["@fluentui/react", "Fluent UI"],
+  ["@primer/react", "Primer"],
+  ["@shopify/polaris", "Polaris"],
+  ["@heroui/react", "HeroUI"],
+  ["@nextui-org/react", "NextUI"],
+  ["react-aria-components", "React Aria Components"],
+  ["@radix-ui/themes", "Radix Themes"],
+  ["carbon-components-react", "Carbon"],
+];
+
+/** Identifies the design system backing a project's UI layer, if any. */
+function detectDesignSystem(
+  packageJson: PackageJson | undefined,
+  hasShadcnConfig: boolean,
+): string | undefined {
+  if (hasShadcnConfig) return "shadcn/ui";
+
+  const dependencies = { ...packageJson?.dependencies, ...packageJson?.devDependencies };
+  for (const [packageName, label] of DESIGN_SYSTEM_PACKAGES) {
+    if (packageName in dependencies) return label;
+  }
+  return undefined;
 }
 
 function detectFramework(packageJson: PackageJson | undefined): FrameworkType {
@@ -452,6 +516,15 @@ async function fileExists(path: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+async function directoryExists(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch (error) {
+    if (isFileNotFoundError(error)) return false;
+    throw error;
   }
 }
 

@@ -3,7 +3,11 @@ import type { ProjectFile } from "./project-file.js";
 
 /** Summary statistics collected while discovering a project. */
 export interface ProjectMetadata {
+  /** Design system detected for the project's UI layer, when one is in use. */
+  readonly designSystem?: string;
   readonly directories: number;
+  /** Whether the project has Storybook configured. */
+  readonly hasStorybook?: boolean;
   readonly hiddenFiles: number;
   readonly ignoredFiles: number;
   readonly largestFile?: {
@@ -13,6 +17,8 @@ export interface ProjectMetadata {
   readonly scanDuration: number;
   readonly skippedFiles: number;
   readonly sourceFiles: number;
+  /** Number of *.stories.* files discovered, whether or not they were scanned. */
+  readonly storyFiles?: number;
   readonly totalFiles: number;
   readonly workspacePackages: number;
 }

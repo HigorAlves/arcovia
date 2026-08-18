@@ -1,6 +1,6 @@
-import { formatTable } from "../../cli/ui/table.js";
 import type { AnalysisReport, ArchitectureScore, Finding } from "../../domain/index.js";
-import { Severity } from "../../domain/index.js";
+import { compareSeverity, Severity } from "../../domain/index.js";
+import { formatTable } from "./table.js";
 
 import type { ConsoleTheme } from "./theme.js";
 import { styleSeverity } from "./theme.js";
@@ -15,13 +15,6 @@ const CATEGORY_ORDER = [
   "performance",
   "complexity",
 ] as const;
-const SEVERITY_ORDER: Readonly<Record<Severity, number>> = {
-  [Severity.Critical]: 0,
-  [Severity.Error]: 1,
-  [Severity.Warning]: 2,
-  [Severity.Info]: 3,
-};
-
 function compareText(left: string, right: string): number {
   return left.localeCompare(right, "en");
 }
@@ -114,7 +107,7 @@ export function renderSummary(findings: readonly Finding[], theme: ConsoleTheme)
 export function sortFindings(findings: readonly Finding[]): readonly Finding[] {
   return [...findings].sort(
     (left, right) =>
-      SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity] ||
+      compareSeverity(right.severity, left.severity) ||
       compareText(left.ruleId, right.ruleId) ||
       compareText(left.location.file, right.location.file) ||
       left.location.line - right.location.line ||

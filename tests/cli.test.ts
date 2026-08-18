@@ -9,7 +9,8 @@ import type {
   Spinner,
 } from "../src/cli/index.js";
 import { isCliEntrypoint, run } from "../src/cli/index.js";
-import { FrameworkType, PackageManager, WorkspaceType } from "../src/domain/index.js";
+import type { Finding } from "../src/domain/index.js";
+import { FrameworkType, PackageManager, Severity, WorkspaceType } from "../src/domain/index.js";
 import { Logger } from "../src/shared/index.js";
 
 class RecordingSpinner implements Spinner {
@@ -220,8 +221,11 @@ describe("Arcovia CLI", () => {
   });
 });
 
-function createReport(projectPath: string): AnalysisReport {
-  return {
+function createReport(
+  projectPath: string,
+  overrides: Partial<AnalysisReport> = {},
+): AnalysisReport {
+  const report: AnalysisReport = {
     findings: [],
     generatedAt: "2026-07-18T00:00:00.000Z",
     graph: {
@@ -313,4 +317,105 @@ function createReport(projectPath: string): AnalysisReport {
     },
     version: "v1",
   };
+  return { ...report, ...overrides };
 }
+
+function createFinding(severity: Severity): Finding {
+  return {
+    category: "architecture",
+    description: "description",
+    evidence: [],
+    id: `finding-${severity}`,
+    location: { column: 1, file: "src/app.ts", line: 1 },
+    metadata: {},
+    rationale: "rationale",
+    recommendation: "recommendation",
+    ruleId: "architecture-policy",
+    severity,
+    title: "title",
+  };
+}
+
+function gateDependencies(overrides: Partial<AnalysisReport>) {
+  return createDependencies({
+    commandRunner: {
+      analyze: async (input: AnalyzeProjectInput) => createReport(input.projectPath, overrides),
+    },
+  });
+}
+
+describe("Arcovia CLI quality gates", () => {
+  it("exits successfully when no finding reaches the --fail-on threshold", async () => {
+    const { dependencies } = gateDependencies({ findings: [createFinding(Severity.Warning)] });
+
+    expect(await run(["node", "arcovia", "analyze", ".", "--fail-on", "error"], dependencies)).toBe(
+      0,
+    );
+  });
+
+  it("exits non-zero when a finding reaches the --fail-on threshold", async () => {
+    const { dependencies, output } = gateDependencies({
+      findings: [createFinding(Severity.Error)],
+    });
+
+    expect(await run(["node", "arcovia", "analyze", ".", "--fail-on", "error"], dependencies)).toBe(
+      7,
+    );
+    expect(output.join("")).toContain("Quality gate failed");
+  });
+
+  it("does not fail on findings below the requested threshold", async () => {
+    const { dependencies } = gateDependencies({ findings: [createFinding(Severity.Error)] });
+
+    expect(
+      await run(["node", "arcovia", "analyze", ".", "--fail-on", "critical"], dependencies),
+    ).toBe(0);
+  });
+
+  it("exits non-zero when the score is below --min-score", async () => {
+    const { dependencies } = gateDependencies({
+      score: { ...createReport("/workspace").score, grade: "B", overall: 82 },
+    });
+
+    expect(await run(["node", "arcovia", "analyze", ".", "--min-score", "90"], dependencies)).toBe(
+      7,
+    );
+    expect(await run(["node", "arcovia", "analyze", ".", "--min-score", "80"], dependencies)).toBe(
+      0,
+    );
+  });
+
+  it("rejects an unknown --fail-on severity before running the analysis", async () => {
+    const calls: string[] = [];
+    const { dependencies } = createDependencies({
+      commandRunner: {
+        analyze: async (input: AnalyzeProjectInput) => {
+          calls.push(input.projectPath);
+          return createReport(input.projectPath);
+        },
+      },
+    });
+
+    expect(await run(["node", "arcovia", "analyze", ".", "--fail-on", "nope"], dependencies)).toBe(
+      2,
+    );
+    expect(calls).toEqual([]);
+  });
+
+  it("reports every failing gate at once", async () => {
+    const { dependencies, output } = gateDependencies({
+      findings: [createFinding(Severity.Critical)],
+      score: { ...createReport("/workspace").score, grade: "D", overall: 60 },
+    });
+
+    expect(
+      await run(
+        ["node", "arcovia", "analyze", ".", "--fail-on", "error", "--min-score", "90"],
+        dependencies,
+      ),
+    ).toBe(7);
+    const text = output.join("");
+    expect(text).toContain("at or above error");
+    expect(text).toContain("below the required minimum of 90");
+  });
+});

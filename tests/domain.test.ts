@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisReport, ProjectFile } from "../src/domain/index.js";
 import {
+  compareSeverity,
   DomainValidationError,
   FrameworkType,
+  isSeverityAtLeast,
   PackageManager,
+  parseSeverity,
   Severity,
   validateAnalysisReport,
   WorkspaceType,
@@ -167,5 +170,29 @@ describe("AnalysisReport domain model", () => {
     expect(() => validateAnalysisReport(invalidReport)).toThrow(
       "Expected a normalized project root.",
     );
+  });
+});
+
+describe("severity ordering", () => {
+  it("orders severities from least to most severe", () => {
+    const sorted = [Severity.Error, Severity.Info, Severity.Critical, Severity.Warning].sort(
+      compareSeverity,
+    );
+
+    expect(sorted).toEqual([Severity.Info, Severity.Warning, Severity.Error, Severity.Critical]);
+  });
+
+  it("treats a severity as meeting a threshold at or above it", () => {
+    expect(isSeverityAtLeast(Severity.Critical, Severity.Error)).toBe(true);
+    expect(isSeverityAtLeast(Severity.Error, Severity.Error)).toBe(true);
+    expect(isSeverityAtLeast(Severity.Warning, Severity.Error)).toBe(false);
+    expect(isSeverityAtLeast(Severity.Info, Severity.Info)).toBe(true);
+  });
+
+  it("parses known severity names and rejects everything else", () => {
+    expect(parseSeverity("error")).toBe(Severity.Error);
+    expect(parseSeverity("critical")).toBe(Severity.Critical);
+    expect(parseSeverity("Error")).toBeUndefined();
+    expect(parseSeverity("nope")).toBeUndefined();
   });
 });

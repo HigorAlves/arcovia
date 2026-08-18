@@ -4,6 +4,12 @@ import { pathToFileURL } from "node:url";
 import type { Command } from "commander";
 
 import {
+  type AnalysisReport,
+  isSeverityAtLeast,
+  parseSeverity,
+  type Severity,
+} from "../../domain/index.js";
+import {
   type AnalysisBenchmarkProfile,
   ConsoleReporter,
   parseAnalysisBenchmarkProfile,
@@ -16,9 +22,11 @@ import { Progress } from "../ui/index.js";
 /** Options accepted by the analyze command. */
 export interface AnalyzeOptions {
   readonly benchmark?: string | true;
+  readonly failOn?: string;
   readonly html?: boolean;
   readonly json?: boolean;
   readonly markdown?: boolean;
+  readonly minScore?: string;
   readonly open?: boolean;
   readonly output?: string;
   readonly verbose?: boolean;
@@ -38,12 +46,19 @@ export function register(program: Command, dependencies: CliDependencies): void 
       "--benchmark [path]",
       "use Arcovia global bands or a custom benchmark profile JSON file",
     )
+    .option(
+      "--fail-on <severity>",
+      "exit non-zero when any finding is at or above this severity (info, warning, error, critical)",
+    )
+    .option("--min-score <score>", "exit non-zero when the architecture score is below this value")
     .option("--output <path>", "write reports to a directory")
     .option("--verbose", "display verbose execution information")
     .action(async (projectPath: string | undefined, options: AnalyzeOptions) => {
       const progress = new Progress(dependencies.createSpinner());
       const cliConfiguration = createCliConfiguration(dependencies.configuration, options);
       const resolvedProjectPath = resolve(dependencies.currentDirectory(), projectPath ?? ".");
+      const failOn = options.failOn === undefined ? undefined : parseFailOn(options.failOn);
+      const minScore = options.minScore === undefined ? undefined : parseMinScore(options.minScore);
       const generateDefaultReports = !options.html && !options.json && !options.markdown;
       const generateHtml = options.html || options.open || generateDefaultReports;
       const outputPath =
@@ -61,9 +76,10 @@ export function register(program: Command, dependencies: CliDependencies): void 
       await validateProjectPath(resolvedProjectPath, dependencies);
       progress.succeed("Project validated");
 
+      let report: AnalysisReport;
       try {
         progress.start("Scanning project");
-        const report = await dependencies.commandRunner.analyze({
+        report = await dependencies.commandRunner.analyze({
           ...(benchmark === undefined ? {} : { benchmark }),
           generateHtml,
           generateJson: options.json ?? generateDefaultReports,
@@ -108,7 +124,76 @@ export function register(program: Command, dependencies: CliDependencies): void 
         progress.fail("Analysis failed");
         throw error;
       }
+
+      // Gates run after the report is rendered so a failing build still shows why.
+      enforceQualityGates(report, failOn, minScore);
     });
+}
+
+/** Parses the --fail-on severity threshold. */
+function parseFailOn(value: string): Severity {
+  const severity = parseSeverity(value);
+  if (severity === undefined) {
+    throw new CliError(
+      `Unknown severity for --fail-on: ${value}`,
+      ExitCode.InvalidArguments,
+      ["Use one of: info, warning, error, critical."],
+      "INVALID_QUALITY_GATE",
+    );
+  }
+  return severity;
+}
+
+/** Parses the --min-score threshold. */
+function parseMinScore(value: string): number {
+  const score = Number(value);
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
+    throw new CliError(
+      `Invalid value for --min-score: ${value}`,
+      ExitCode.InvalidArguments,
+      ["Provide a number between 0 and 100."],
+      "INVALID_QUALITY_GATE",
+    );
+  }
+  return score;
+}
+
+/** Fails the command when the report breaches a configured quality gate. */
+function enforceQualityGates(
+  report: AnalysisReport,
+  failOn: Severity | undefined,
+  minScore: number | undefined,
+): void {
+  const reasons: string[] = [];
+
+  if (failOn !== undefined) {
+    const blocking = report.findings.filter((finding) =>
+      isSeverityAtLeast(finding.severity, failOn),
+    );
+    if (blocking.length > 0) {
+      reasons.push(
+        `${blocking.length} finding${blocking.length === 1 ? "" : "s"} at or above ${failOn}.`,
+      );
+    }
+  }
+
+  if (minScore !== undefined && report.score.overall < minScore) {
+    reasons.push(
+      `Architecture score ${report.score.overall} (${report.score.grade}) is below the required minimum of ${minScore}.`,
+    );
+  }
+
+  if (reasons.length === 0) return;
+
+  throw new CliError(
+    `Quality gate failed:\n${reasons.map((reason) => `  - ${reason}`).join("\n")}`,
+    ExitCode.QualityGateFailed,
+    [
+      "Fix the reported findings, or relax --fail-on / --min-score.",
+      "Run: arcovia analyze --html to inspect findings in the report.",
+    ],
+    "QUALITY_GATE_FAILED",
+  );
 }
 
 function formatDuration(duration: number): string {

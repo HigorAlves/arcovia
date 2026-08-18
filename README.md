@@ -74,6 +74,23 @@ Arcovia is designed for teams building and maintaining React and Next.js applica
 - ✅ Deterministic Rules
 - ✅ No Cloud Required
 
+## Use Arcovia as a CI gate
+
+`arcovia analyze` exits `0` by default no matter what it finds. Add a threshold
+to turn it into a build gate:
+
+```yaml
+- run: npx arcovia analyze . --fail-on error
+```
+
+| Flag | Effect |
+| --- | --- |
+| `--fail-on <severity>` | Exit `7` when any finding is at or above `info`, `warning`, `error` or `critical` |
+| `--min-score <score>` | Exit `7` when the architecture score is below the given value |
+
+Arcovia gates itself this way — see [`.arcovia.json`](.arcovia.json) and
+[`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 ## Privacy
 
 Arcovia runs entirely on your machine. No source code leaves your computer, no account is required, and Arcovia does not collect telemetry.
@@ -134,6 +151,12 @@ arcovia analyze . --json
 
 # Generate the HTML report and open it in your default browser
 arcovia analyze . --open
+
+# Fail the build when findings reach a severity (use this in CI)
+arcovia analyze . --fail-on error
+
+# Fail the build when the architecture score drops below a threshold
+arcovia analyze . --min-score 85
 
 # Check the CLI environment
 arcovia doctor

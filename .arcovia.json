@@ -1,0 +1,100 @@
+{
+  "policies": [
+    {
+      "id": "domain-is-pure",
+      "description": "Domain types must not depend on any other Arcovia layer.",
+      "from": ["src/domain/**"],
+      "allow": ["src/domain/**"],
+      "severity": "error",
+      "recommendation": "Keep src/domain free of imports from cli, core, config, and the analysis subsystems."
+    },
+    {
+      "id": "errors-is-pure",
+      "description": "The shared error kernel must not depend on any other Arcovia layer.",
+      "from": ["src/errors/**"],
+      "allow": ["src/errors/**"],
+      "severity": "error",
+      "recommendation": "Keep src/errors dependency-free so every layer can import it."
+    },
+    {
+      "id": "shared-boundaries",
+      "description": "Shared utilities may only depend on the domain.",
+      "from": ["src/shared/**"],
+      "allow": ["src/shared/**", "src/domain/**"],
+      "severity": "error",
+      "recommendation": "Move subsystem-specific helpers out of src/shared."
+    },
+    {
+      "id": "core-must-not-import-cli",
+      "description": "The core engine must not depend on the command-line layer.",
+      "from": ["src/core/**"],
+      "disallow": ["src/cli/**"],
+      "severity": "error",
+      "recommendation": "Inject CLI concerns through CoreEngineDependencies instead of importing src/cli."
+    },
+    {
+      "id": "scanner-boundaries",
+      "description": "The scanner may only depend on domain, errors, and shared.",
+      "from": ["src/scanner/**"],
+      "allow": ["src/scanner/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Compose subsystems in src/core or src/cli, never across siblings."
+    },
+    {
+      "id": "parser-boundaries",
+      "description": "The parser may only depend on domain, errors, and shared.",
+      "from": ["src/parser/**"],
+      "allow": ["src/parser/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Compose subsystems in src/core or src/cli, never across siblings."
+    },
+    {
+      "id": "graph-boundaries",
+      "description": "The graph builder may only depend on domain, errors, and shared.",
+      "from": ["src/graph/**"],
+      "allow": ["src/graph/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Compose subsystems in src/core or src/cli, never across siblings."
+    },
+    {
+      "id": "rules-boundaries",
+      "description": "Rules may only depend on domain, errors, and shared.",
+      "from": ["src/rules/**"],
+      "allow": ["src/rules/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Rules receive everything they need through RuleContext."
+    },
+    {
+      "id": "policies-boundaries",
+      "description": "The policy engine may only depend on domain, errors, and shared.",
+      "from": ["src/policies/**"],
+      "allow": ["src/policies/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Module resolution lives in src/shared so graph and policies can both use it."
+    },
+    {
+      "id": "score-boundaries",
+      "description": "The score engine may only depend on domain, errors, and shared.",
+      "from": ["src/score/**"],
+      "allow": ["src/score/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Compose subsystems in src/core or src/cli, never across siblings."
+    },
+    {
+      "id": "reporters-boundaries",
+      "description": "Reporters may only depend on domain, errors, and shared.",
+      "from": ["src/reporters/**"],
+      "allow": ["src/reporters/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Reporters render the AnalysisReport; they must not reach into the CLI."
+    },
+    {
+      "id": "config-boundaries",
+      "description": "Configuration loading may only depend on domain, errors, and shared.",
+      "from": ["src/config/**"],
+      "allow": ["src/config/**", "src/domain/**", "src/errors/**", "src/shared/**"],
+      "severity": "error",
+      "recommendation": "Policy configuration belongs to src/policies."
+    }
+  ]
+}

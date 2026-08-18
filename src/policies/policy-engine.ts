@@ -7,7 +7,7 @@ import type {
   Project,
   ProjectModel,
 } from "../domain/index.js";
-import { resolveLocalModule } from "../graph/module-resolver.js";
+import { resolveLocalModule } from "../shared/module-resolver.js";
 
 import type { ArchitecturePolicy, PolicyConfiguration } from "./policy.js";
 

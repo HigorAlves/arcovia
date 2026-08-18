@@ -2,11 +2,11 @@ import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
 
-import { loadConfiguration, loadPolicyConfiguration } from "../config/index.js";
+import { loadConfiguration } from "../config/index.js";
 import { AnalysisBuilder, CoreEngine, ReporterPipeline } from "../core/index.js";
 import { ArchitectureGraphBuilder } from "../graph/index.js";
 import { ProjectParser } from "../parser/index.js";
-import { PolicyEngine } from "../policies/index.js";
+import { loadPolicyConfiguration, PolicyEngine } from "../policies/index.js";
 import { ConsoleReporter, HtmlReporter, JsonReporter } from "../reporters/index.js";
 import { RuleEngine, RuleRegistry, registerInitialRules } from "../rules/index.js";
 import { ProjectScanner } from "../scanner/index.js";

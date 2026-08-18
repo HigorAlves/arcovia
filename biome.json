@@ -14,5 +14,364 @@
     "rules": {
       "preset": "recommended"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/config/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/shared/**",
+                      "**/errors/**"
+                    ],
+                    "message": "src/domain must not import other Arcovia layers. See .arcovia.json (domain-is-pure)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/errors/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/config/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/shared/**",
+                      "**/domain/**"
+                    ],
+                    "message": "src/errors must stay dependency-free. See .arcovia.json (errors-is-pure)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/config/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**"
+                    ],
+                    "message": "src/shared may only depend on the domain. See .arcovia.json (shared-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/cli/**"],
+                    "message": "src/core must not import the CLI layer. Inject it through CoreEngineDependencies."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/scanner/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/scanner may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (scanner-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/parser/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/parser may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (parser-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/graph/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/graph may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (graph-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/rules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/rules may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (rules-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/policies/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/score/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/policies may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (policies-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/score/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/reporters/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/score may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (score-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/reporters/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/config/**"
+                    ],
+                    "message": "src/reporters may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (reporters-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/config/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cli/**",
+                      "**/core/**",
+                      "**/scanner/**",
+                      "**/parser/**",
+                      "**/graph/**",
+                      "**/rules/**",
+                      "**/policies/**",
+                      "**/score/**",
+                      "**/reporters/**"
+                    ],
+                    "message": "src/config may only depend on domain, errors, and shared. Compose subsystems in src/core or src/cli. See .arcovia.json (config-boundaries)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -42,8 +42,9 @@
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
     "analyze": "node ./dist/cli.js analyze",
+    "dogfood": "node ./dist/cli.js analyze . --json --output reports --fail-on error",
     "clean": "node ./scripts/clean.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm dogfood",
     "pack": "npm pack",
     "release:check": "pnpm verify && npm pack --dry-run"
   },
@@ -56,14 +57,11 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@tanstack/react-table": "^8.21.3",
     "commander": "^14.0.0",
-    "lucide-react": "^0.468.0",
     "ora": "^9.0.0",
     "picocolors": "^1.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "recharts": "^2.15.0",
     "typescript": "^5.9.0"
   },
   "devDependencies": {

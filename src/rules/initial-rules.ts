@@ -441,7 +441,70 @@ export const INITIAL_RULES: readonly Rule[] = [
     Severity.Warning,
     (context, rule) => excessiveFolderFiles(context, rule),
   ),
+  createRule(
+    "missing-design-system",
+    "No design system",
+    "components",
+    Severity.Warning,
+    (context, rule) => {
+      const minimum = threshold(context, rule.id, "minComponents", MIN_UI_COMPONENTS);
+      const components = context.model.components.length;
+      return context.project.metadata.designSystem === undefined && components >= minimum
+        ? [
+            finding(
+              rule,
+              context,
+              undefined,
+              1,
+              "Project has no design system",
+              `${components} components are built without a detected design system.`,
+              "Without a shared component layer, UI decisions are re-made per feature and drift apart.",
+              "Adopt a design system and build features as thin orchestrators over its components.",
+              [evidence("componentCount", components), evidence("threshold", minimum)],
+            ),
+          ]
+        : [];
+    },
+    ["design-system"],
+  ),
+  createRule(
+    "missing-storybook",
+    "No Storybook",
+    "components",
+    Severity.Warning,
+    (context, rule) => {
+      const minimum = threshold(context, rule.id, "minComponents", MIN_UI_COMPONENTS);
+      const components = context.model.components.length;
+      const hasStories =
+        context.project.metadata.hasStorybook === true ||
+        (context.project.metadata.storyFiles ?? 0) > 0;
+      return !hasStories && components >= minimum
+        ? [
+            finding(
+              rule,
+              context,
+              undefined,
+              1,
+              "Project has no Storybook",
+              `${components} components exist with no Storybook setup and no story files.`,
+              "Components without stories can only be reviewed by running the whole app, so states go untested.",
+              "Add Storybook and write a story alongside each component from the start.",
+              [evidence("componentCount", components), evidence("threshold", minimum)],
+            ),
+          ]
+        : [];
+    },
+    ["design-system"],
+  ),
 ];
+
+/**
+ * Component count below which design-system rules stay quiet.
+ *
+ * A handful of components does not justify a design system or Storybook; the
+ * warning is only actionable once a real UI surface exists.
+ */
+const MIN_UI_COMPONENTS = 10;
 
 function createRule(
   id: string,
@@ -449,6 +512,7 @@ function createRule(
   category: Rule["category"],
   severity: Severity,
   detect: (context: RuleContext, rule: Rule) => readonly Finding[],
+  extraTags: readonly string[] = [],
 ): Rule {
   const rule: Rule = {
     category,
@@ -458,7 +522,7 @@ function createRule(
     id,
     name,
     supports: () => true,
-    tags: [category],
+    tags: [category, ...extraTags],
     version: "1.0.0",
   };
   return rule;

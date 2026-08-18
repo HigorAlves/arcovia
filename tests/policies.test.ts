@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-
-import { resolvePolicyConfiguration } from "../src/config/index.js";
 import {
   FrameworkType,
   PackageManager,
@@ -9,7 +7,7 @@ import {
   Severity,
   WorkspaceType,
 } from "../src/domain/index.js";
-import { PolicyEngine } from "../src/policies/index.js";
+import { PolicyEngine, resolvePolicyConfiguration } from "../src/policies/index.js";
 
 const project: Project = {
   files: [

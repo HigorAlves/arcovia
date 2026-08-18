@@ -13,18 +13,12 @@ import type {
   PolicyConfigurationState,
   PolicyEvaluation,
 } from "../../domain/index.js";
-import { Severity } from "../../domain/index.js";
+import { compareSeverity, Severity } from "../../domain/index.js";
 
 /** Current public schema identity for the Arcovia Analysis Format. */
 export const ANALYSIS_JSON_SCHEMA_URL = "https://schema.arcovia.dev/analysis/v1";
 export const ANALYSIS_JSON_VERSION = "1.0.0";
 
-const SEVERITY_ORDER: Readonly<Record<Finding["severity"], number>> = {
-  critical: 0,
-  error: 1,
-  warning: 2,
-  info: 3,
-};
 const SENSITIVE_KEY = /(?:api[-_]?key|authorization|cookie|password|secret|source|token|username)/i;
 
 type JsonValue =
@@ -49,13 +43,19 @@ export interface AnalysisJsonMetadata {
 
 export interface AnalysisJsonProject {
   readonly components: number;
+  /** Design system backing the project's UI layer, when one is detected. */
+  readonly designSystem?: string;
   readonly framework: string;
+  /** Whether the project has Storybook configured. */
+  readonly hasStorybook?: boolean;
   readonly id: string;
   readonly modules: number;
   readonly name: string;
   readonly packageManager: string;
   readonly root: ".";
   readonly sourceFiles: number;
+  /** Number of *.stories.* files discovered in the project. */
+  readonly storyFiles?: number;
   readonly workspace: string;
 }
 
@@ -396,8 +396,8 @@ function createHotspots(
   };
   return [...grouped.entries()]
     .map(([file, fileFindings]) => {
-      const sorted = [...fileFindings].sort(
-        (left, right) => severityRank(left.severity) - severityRank(right.severity),
+      const sorted = [...fileFindings].sort((left, right) =>
+        compareSeverity(right.severity, left.severity),
       );
       const severityCounts: Record<AnalysisJsonFinding["severity"], number> = {
         critical: 0,
@@ -535,10 +535,6 @@ function toPolicyConfiguration(
     : { presets: [...configuration.presets].sort(compareText), source: configuration.source };
 }
 
-function severityRank(severity: AnalysisJsonFinding["severity"]): number {
-  return SEVERITY_ORDER[severity];
-}
-
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -551,7 +547,7 @@ export function createAnalysisJson(
   const findings = [...report.findings]
     .sort(
       (left, right) =>
-        SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity] ||
+        compareSeverity(right.severity, left.severity) ||
         compareText(left.ruleId, right.ruleId) ||
         compareText(left.location.file, right.location.file) ||
         left.location.line - right.location.line ||
@@ -584,13 +580,22 @@ export function createAnalysisJson(
     },
     project: {
       components: report.model.components.length,
+      ...(report.project.metadata.designSystem === undefined
+        ? {}
+        : { designSystem: report.project.metadata.designSystem }),
       framework: report.project.framework,
+      ...(report.project.metadata.hasStorybook === undefined
+        ? {}
+        : { hasStorybook: report.project.metadata.hasStorybook }),
       id: report.project.id,
       modules: report.model.modules.length,
       name: report.project.name,
       packageManager: report.project.packageManager,
       root: ".",
       sourceFiles: report.project.metadata.sourceFiles,
+      ...(report.project.metadata.storyFiles === undefined
+        ? {}
+        : { storyFiles: report.project.metadata.storyFiles }),
       workspace: report.project.workspace,
     },
     summary: {

@@ -9,6 +9,7 @@ export enum ExitCode {
   ProjectNotFound = 4,
   UnsupportedFramework = 5,
   ParserError = 6,
+  QualityGateFailed = 7,
   InternalError = 99,
 }
 
